@@ -152,6 +152,9 @@ function set_direction(dir){
 }
 
 function keypress(e){
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.isContentEditable)){
+        return;
+    }
     const key = e.keyCode;
     if ([32, 37, 38, 39, 40].includes(key)){
         e.preventDefault();
