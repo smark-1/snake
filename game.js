@@ -402,7 +402,7 @@ function loop(){
     
 
     
-    if (food[1]===snake_head[1] && food[0]===snake_head[0]){
+    if (food[1]===snake[0][1] && food[0]===snake[0][0]){
         getbox(food[0],food[1]).classList.remove("food");
         add_food();
         speed-=1;
