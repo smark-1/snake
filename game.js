@@ -297,22 +297,14 @@ function lose(){
             }
 
             let scores = JSON.parse(localStorage.getItem("leaderboard_scores") || "[]");
-            for(let i=0; i< scores.length;i++){
-                if(scores[i].name===""+localStorage.getItem("user_name")){
-                    if(parseInt(scores[i].high)<snake.length){
-                        scores[i].high=snake.length;
-                    }
-                    break;
-                }else if(parseInt(scores[i].high)<snake.length){
-                    let new_leader_board = {name:localStorage.getItem("user_name"),high:""+snake.length}
-                    scores.push(new_leader_board);
-                    break;
-                }else{
-
-                }
+            const player_name = localStorage.getItem("user_name");
+            const existing = scores.find((score) => score.name === player_name);
+            if (existing){
+                existing.high = Math.max(parseInt(existing.high) || 0, snake.length);
+            }else{
+                scores.push({ name: player_name, high: "" + snake.length });
             }
-
-            scores = scores.sort((score1,score2)=>parseInt(score2.high)-parseInt(score1.high));
+            scores.sort((score1,score2) => parseInt(score2.high) - parseInt(score1.high));
             localStorage.setItem("leaderboard_scores",JSON.stringify(scores));
             displayLeaderBoard();
         }
