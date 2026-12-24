@@ -47,6 +47,7 @@ function render_skins(){
 }
 
 function getLeaderBoardScoresFromDB(){
+    if (!SHEETDB_API_KEY){ return; }
     const xhttp = new XMLHttpRequest();
     xhttp.onreadystatechange = function() {
         if (this.readyState === 4 && this.status === 200) {
@@ -286,7 +287,7 @@ function lose(){
         
         //save to spreadsheet and add to local leaderboard if the user has a username
         if(localStorage.getItem("user_name")!=null && localStorage.getItem("user_name")!==""){
-            if (typeof axios !== "undefined"){
+            if (typeof axios !== "undefined" && SHEETDB_API_KEY){
                 axios.post(`https://sheetdb.io/api/v1/${SHEETDB_API_KEY}`,{
                     "data": {
                         "name": localStorage.getItem("user_name"),
