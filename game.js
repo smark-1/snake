@@ -154,9 +154,25 @@ function set_direction(dir){
 
 function keypress(e){
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.isContentEditable)){
+        if (e.key === "Escape"){
+            e.target.blur();
+        }
         return;
     }
     const key = e.keyCode;
+    if (e.target && e.target.tagName === "BUTTON" && (key === 13 || key === 32)){
+        return;
+    }
+    if (key === 27){
+        if (document.getElementById("leaderboard").classList.contains("active")){
+            close_leaderboard();
+        }else if (document.getElementById("skins").classList.contains("active")){
+            close_snake_skins();
+        }else if (game_over){
+            restart();
+        }
+        return;
+    }
     if ([32, 37, 38, 39, 40].includes(key)){
         e.preventDefault();
     }
@@ -255,12 +271,31 @@ function clear_board(){
     }
 }
 
+let last_focused = null;
+
 function is_popup_open(){
     return document.querySelector(".popup.active, #leaderboard.active") !== null;
 }
 
 function update_overlay(){
     document.getElementById("scrim").classList.toggle("visible", is_popup_open());
+}
+
+function focus_modal(modal){
+    if (!is_popup_open()){
+        last_focused = document.activeElement;
+    }
+    const target = modal.querySelector("input, button") || modal;
+    target.focus();
+}
+
+function restore_focus(){
+    if (!is_popup_open()){
+        if (last_focused && typeof last_focused.focus === "function"){
+            last_focused.focus();
+        }
+        last_focused = null;
+    }
 }
 
 function toggle_pause(){
@@ -319,6 +354,7 @@ function lose(){
     clearTimeout(loop_timer);
     document.getElementById("lost").classList.add("active");
     update_overlay();
+    focus_modal(document.getElementById("lost"));
 }
 
 function restart(){
@@ -333,6 +369,7 @@ function restart(){
     document.getElementById("leaderboard").classList.remove("active");
     paused=false;
     update_overlay();
+    restore_focus();
     add_start_snake();
     add_food();
     document.getElementById("score").innerHTML=snake.length;
@@ -439,12 +476,14 @@ function open_snake_skins(){
     paused = true;
     clearTimeout(loop_timer);
     update_overlay();
+    focus_modal(document.getElementById("skins"));
 }
 
 function close_snake_skins(){
     document.getElementById("skins").classList.remove("active");
     paused=false;
     update_overlay();
+    restore_focus();
     if (game_over) {
         restart();
     } else {
@@ -455,17 +494,25 @@ function close_snake_skins(){
 function open_leaderboard(){
     if (game_over){ return; }
     displayLeaderBoard();
-    document.getElementById("leaderboard").classList.add("active");
+    const lb = document.getElementById("leaderboard");
+    lb.setAttribute("role", "dialog");
+    lb.setAttribute("aria-modal", "true");
+    lb.classList.add("active");
     document.getElementById("skins").classList.remove("active");
     paused = true;
     clearTimeout(loop_timer);
     update_overlay();
+    focus_modal(lb);
 }
 
 function close_leaderboard(){
-    document.getElementById("leaderboard").classList.remove("active");
+    const lb = document.getElementById("leaderboard");
+    lb.removeAttribute("role");
+    lb.removeAttribute("aria-modal");
+    lb.classList.remove("active");
     paused = false;
     update_overlay();
+    restore_focus();
     if (game_over) {
         restart();
     } else {

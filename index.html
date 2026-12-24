@@ -23,7 +23,7 @@
             <h1>Snake</h1>
             <div id="top_bar" class="flex-container">
                 <div class="stat"><span class="stat-label">score</span> <span id="score" class="stat-value">0</span></div>
-                <div class="stat stat-last"><span class="stat-label">last</span> <span id="lastscore" class="stat-value">--</span></div>
+                <div class="stat stat-last"><span class="stat-label">last</span> <span id="lastscore" class="stat-value" aria-live="polite">--</span></div>
                 <div class="stat"><span class="stat-label">high</span> <span id="highscore" class="stat-value">0</span></div>
                 <button type="button" class="tool-btn" onclick="open_snake_skins()">skins</button>
             </div>
@@ -34,7 +34,7 @@
         </header>
 
         <div id="game_area">
-            <div id="game-board" aria-label="Snake game board"></div>
+            <div id="game-board" role="application" aria-label="Snake game board. Use arrow keys, WASD, swipe, or the directional buttons."></div>
             <div id="mobile_controls" class="dpad" aria-label="Directional controls">
                 <button type="button" class="dpad-btn dpad-up" data-direction="up" aria-label="Move up">▲</button>
                 <button type="button" class="dpad-btn dpad-left" data-direction="left" aria-label="Move left">◀</button>
@@ -44,8 +44,8 @@
             </div>
         </div>
 
-        <div id="leaderboard" class="panel">
-            <h3>Leaderboard</h3>
+        <div id="leaderboard" class="panel" aria-labelledby="leaderboard_heading">
+            <h3 id="leaderboard_heading">Leaderboard</h3>
             <ol id="leader_board_text"></ol>
             <button type="button" id="leaderboard_close" onclick="close_leaderboard()">close</button>
         </div>
@@ -67,9 +67,9 @@
             <p style="font-size: 10px;">have an ad?</p>
         </div>
 
-        <div class="popup" id="lost">
-            <h3>you lost</h3>
-            <h2>your score: <span id="lost_score"></span></h2>
+        <div class="popup" id="lost" role="alertdialog" aria-modal="true" aria-labelledby="lost_heading">
+            <h3 id="lost_heading">you lost</h3>
+            <h2>your score: <span id="lost_score" aria-live="polite"></span></h2>
             <p class="popup-hint">press enter or tap play again</p>
             <div class="popup-actions">
                 <button type="button" onclick="open_snake_skins()">change your skin</button>
@@ -77,8 +77,8 @@
             </div>
         </div>
 
-        <div class="popup" id="skins">
-            <h2>choose your skin</h2>
+        <div class="popup" id="skins" role="dialog" aria-modal="true" aria-labelledby="skins_heading">
+            <h2 id="skins_heading">choose your skin</h2>
             <div id="skins_grid" class="skins-grid"></div>
             <div class="name-setting">
                 <label for="player_name">leaderboard name (optional)</label>
