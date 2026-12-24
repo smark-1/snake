@@ -3,180 +3,52 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport"
-              content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+              content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <meta name="theme-color" content="#08090c">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
         <link href='https://fonts.googleapis.com/css?family=Press Start 2P' rel='stylesheet'>
         <link rel="stylesheet" href="game.css">
         <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
-        <script src="./swiped-events.min.js" ></script>
         <script src="./settings.js"></script>
         <script src="./game.js"></script>
         <title>Snake</title>
     </head>
-    <body data-swipe-threshold="2" style="max-width: 100vw; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-        <h1>Snake</h1>
-        <div id="top_bar" class="flex-container">
-            <p>score: <span id="score"></span> </p>&nbsp;&nbsp;
-            <p>last games score: <span id="lastscore">--</span></p>&nbsp;&nbsp;
-            <p><b>high score</b>: <span id="highscore">0</span> </p>&nbsp;&nbsp;
-            <button style="animation-delay: -6s;" onclick="open_snake_skins()">skins</button>
-        </div>
+    <body>
+        <div id="scrim"></div>
 
+        <header id="header">
+            <h1>Snake</h1>
+            <div id="top_bar" class="flex-container">
+                <div class="stat"><span class="stat-label">score</span> <span id="score" class="stat-value">0</span></div>
+                <div class="stat stat-last"><span class="stat-label">last</span> <span id="lastscore" class="stat-value">--</span></div>
+                <div class="stat"><span class="stat-label">high</span> <span id="highscore" class="stat-value">0</span></div>
+                <button type="button" class="tool-btn" onclick="open_snake_skins()">skins</button>
+            </div>
+            <div id="mobile_buttons" class="flex-container">
+                <button type="button" onclick="open_snake_skins()">skins / pause</button>
+                <button type="button" onclick="open_leaderboard()">scores</button>
+            </div>
+        </header>
+
+        <div id="game_area">
+            <div id="game-board" aria-label="Snake game board"></div>
+            <div id="mobile_controls" class="dpad" aria-label="Directional controls">
+                <button type="button" class="dpad-btn dpad-up" data-direction="up" aria-label="Move up">▲</button>
+                <button type="button" class="dpad-btn dpad-left" data-direction="left" aria-label="Move left">◀</button>
+                <button type="button" class="dpad-btn dpad-center" onclick="open_snake_skins()" aria-label="Pause and skins">II</button>
+                <button type="button" class="dpad-btn dpad-right" data-direction="right" aria-label="Move right">▶</button>
+                <button type="button" class="dpad-btn dpad-down" data-direction="down" aria-label="Move down">▼</button>
+            </div>
+        </div>
 
         <div id="leaderboard" class="panel">
             <h3>Leaderboard</h3>
-            <ol id="leader_board_text">
-            </ol>
+            <ol id="leader_board_text"></ol>
+            <button type="button" id="leaderboard_close" onclick="close_leaderboard()">close</button>
         </div>
         <div id="messages" class="panel"></div>
-        <div class="popup" id="lost">
-            <h3>you lost</h3>
-            <h1>your score: <span id="lost_score"></span></h1>
-            <br>
-            <button onclick="open_snake_skins()">change you skin</>
-            <button onclick="restart()">press enter to restart</>
-        </div>
-
-
-        <div class="popup" id="skins">
-            <h2>choose your skin</h2>
-            <div class="skins-row" onclick="change_skin('')">
-                <div class="box snake"></div>
-                <div class="box snake"></div>
-                <div class="box snake"></div>
-                <div class="box snake"></div>
-                <div class="box snake"></div>
-                <div class="box snake"></div>
-                <div class="box snake"></div>
-                <div class="box snake"></div>
-                <div class="box snake"></div>
-            </div>
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin8')">
-                <div class="box snake skin8"></div>
-                <div class="box snake skin8"></div>
-                <div class="box snake skin8"></div>
-                <div class="box snake skin8"></div>
-                <div class="box snake skin8"></div>
-                <div class="box snake skin8"></div>
-                <div class="box snake skin8"></div>
-                <div class="box snake skin8"></div>
-                <div class="box snake skin8"></div>
-            </div>
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin9')">
-                <div class="box snake skin9"></div>
-                <div class="box snake skin9"></div>
-                <div class="box snake skin9"></div>
-                <div class="box snake skin9"></div>
-                <div class="box snake skin9"></div>
-                <div class="box snake skin9"></div>
-                <div class="box snake skin9"></div>
-                <div class="box snake skin9"></div>
-                <div class="box snake skin9"></div>
-            </div>
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin10')">
-                <div class="box snake skin10"></div>
-                <div class="box snake skin10"></div>
-                <div class="box snake skin10"></div>
-                <div class="box snake skin10"></div>
-                <div class="box snake skin10"></div>
-                <div class="box snake skin10"></div>
-                <div class="box snake skin10"></div>
-                <div class="box snake skin10"></div>
-                <div class="box snake skin10"></div>
-            </div>
-            <br>
-            <div class="skins-row" onclick="change_skin('skin1')">
-                <div class="box snake skin1"></div>
-                <div class="box snake skin1"></div>
-                <div class="box snake skin1"></div>
-                <div class="box snake skin1"></div>
-                <div class="box snake skin1"></div>
-                <div class="box snake skin1"></div>
-                <div class="box snake skin1"></div>
-                <div class="box snake skin1"></div>
-                <div class="box snake skin1"></div>
-            </div>
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin2')">
-                <div class="box snake skin2"></div>
-                <div class="box snake skin2"></div>
-                <div class="box snake skin2"></div>
-                <div class="box snake skin2"></div>
-                <div class="box snake skin2"></div>
-                <div class="box snake skin2"></div>
-                <div class="box snake skin2"></div>
-                <div class="box snake skin2"></div>
-                <div class="box snake skin2"></div>
-            </div>
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin3')">
-                <div class="box snake skin3"></div>
-                <div class="box snake skin3"></div>
-                <div class="box snake skin3"></div>
-                <div class="box snake skin3"></div>
-                <div class="box snake skin3"></div>
-                <div class="box snake skin3"></div>
-                <div class="box snake skin3"></div>
-                <div class="box snake skin3"></div>
-                <div class="box snake skin3"></div>
-            </div>
-
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin4')">
-                <div class="box snake skin4"></div>
-                <div class="box snake skin4"></div>
-                <div class="box snake skin4"></div>
-                <div class="box snake skin4"></div>
-                <div class="box snake skin4"></div>
-                <div class="box snake skin4"></div>
-                <div class="box snake skin4"></div>
-                <div class="box snake skin4"></div>
-                <div class="box snake skin4"></div>
-            </div>
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin5')">
-                <div class="box snake skin5"></div>
-                <div class="box snake skin5"></div>
-                <div class="box snake skin5"></div>
-                <div class="box snake skin5"></div>
-                <div class="box snake skin5"></div>
-                <div class="box snake skin5"></div>
-                <div class="box snake skin5"></div>
-                <div class="box snake skin5"></div>
-                <div class="box snake skin5"></div>
-            </div>
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin6')">
-                <div class="box snake skin6"></div>
-                <div class="box snake skin6"></div>
-                <div class="box snake skin6"></div>
-                <div class="box snake skin6"></div>
-                <div class="box snake skin6"></div>
-                <div class="box snake skin6"></div>
-                <div class="box snake skin6"></div>
-                <div class="box snake skin6"></div>
-                <div class="box snake skin6"></div>
-            </div>
-            <br/>
-            <div class="skins-row" onclick="change_skin('skin7')">
-                <div class="box snake skin7"></div>
-                <div class="box snake skin7"></div>
-                <div class="box snake skin7"></div>
-                <div class="box snake skin7"></div>
-                <div class="box snake skin7"></div>
-                <div class="box snake skin7"></div>
-                <div class="box snake skin7"></div>
-                <div class="box snake skin7"></div>
-                <div class="box snake skin7"></div>
-            </div>
-            <br/>
-
-            <button onclick="close_snake_skins()">close</>
-        </div>
-
         <div id="advert" class="panel">
             <div style="height:300px">
                 ads go here
@@ -191,16 +63,34 @@
                 ads go here
             </div>
 
-
-            <p style="font-size: 10px;">have an ad?<p>
+            <p style="font-size: 10px;">have an ad?</p>
         </div>
 
-        <div id="game-board" >
-                
+        <div class="popup" id="lost">
+            <h3>you lost</h3>
+            <h2>your score: <span id="lost_score"></span></h2>
+            <p class="popup-hint">press enter or tap play again</p>
+            <div class="popup-actions">
+                <button type="button" onclick="open_snake_skins()">change your skin</button>
+                <button type="button" onclick="restart()">play again</button>
+            </div>
         </div>
-        <p id="refresh_score_p" style="position: fixed;bottom: 0;text-align: center;width: 100%;left: 0;">refresh to update scores at <span id="refresh_time"></span></p>
-        <div id="mobile_buttons" class="flex-container">
-            <button style="animation-delay: -6s;" onclick="open_snake_skins()">Skins/Pause</button>
+
+        <div class="popup" id="skins">
+            <h2>choose your skin</h2>
+            <div id="skins_grid" class="skins-grid"></div>
+            <div class="name-setting">
+                <label for="player_name">leaderboard name (optional)</label>
+                <div class="name-row">
+                    <input type="text" id="player_name" maxlength="20" placeholder="your name" autocomplete="nickname">
+                    <button type="button" id="save_name_btn" onclick="save_player_name()">save</button>
+                </div>
+            </div>
+            <div class="popup-actions">
+                <button type="button" onclick="close_snake_skins()">close</button>
+            </div>
         </div>
+
+        <p id="refresh_score_p">refresh to update scores at <span id="refresh_time"></span></p>
     </body>
 </html>

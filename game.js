@@ -10,20 +10,48 @@ const start_speed = 100;
 let speed = start_speed;
 let paused = false;
 let game_over = false;
-const mobile_width = 480;
+let loop_timer = null;
+const desktop_min_width = 960;
+const skins = ["", "skin8", "skin9", "skin10", "skin1", "skin2", "skin3", "skin4", "skin5", "skin6"];
+const opposite_direction = { up: "down", down: "up", left: "right", right: "left" };
+
+function schedule_loop(){
+    clearTimeout(loop_timer);
+    loop_timer = setTimeout(loop, speed);
+}
 
 function change_skin(skin){
     snake_skin=skin;
-    close_snake_skins();
     localStorage.setItem("snake_skin",skin);
+    render_skins();
+    close_snake_skins();
+}
+
+function render_skins(){
+    const grid = document.getElementById("skins_grid");
+    grid.innerHTML = "";
+    skins.forEach((skin, index) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "skin-option" + (skin === snake_skin ? " selected" : "");
+        option.setAttribute("aria-label", "Snake skin " + (index + 1));
+        for (let i = 0; i < 9; i++){
+            const box = document.createElement("span");
+            box.className = "box snake " + skin;
+            box.style.animationDelay = (150 + i * 150) + "ms";
+            option.appendChild(box);
+        }
+        option.addEventListener("click", () => change_skin(skin));
+        grid.appendChild(option);
+    });
 }
 
 function getLeaderBoardScoresFromDB(){
-    localStorage.setItem("leader_board_time",Date.now());
     const xhttp = new XMLHttpRequest();
     xhttp.onreadystatechange = function() {
         if (this.readyState === 4 && this.status === 200) {
-            localStorage.setItem("leaderboard_scores",this.responseText.toString())
+            localStorage.setItem("leader_board_time",Date.now());
+            localStorage.setItem("leaderboard_scores",this.responseText.toString());
             displayLeaderBoard();
         }
     };
@@ -54,18 +82,29 @@ function displayLeaderBoard(){
 
     const leader_board = document.getElementById("leader_board_text");
 
-    const scores = JSON.parse(localStorage.getItem("leaderboard_scores"));
+    const scores = JSON.parse(localStorage.getItem("leaderboard_scores") || "[]");
     leader_board.innerHTML="";
+    if (!scores.length){
+        leader_board.innerHTML = '<li>no scores yet</li>';
+        return;
+    }
     for (let i in scores){
-        leader_board.innerHTML+= '<li>'+scores[i].name+" - "+scores[i].high+'</li>';
+        const item = document.createElement("li");
+        item.textContent = scores[i].name + " - " + scores[i].high;
+        leader_board.appendChild(item);
     }
 }
 
+function update_viewport_height(){
+    document.documentElement.style.setProperty("--app-height", Math.round(window.innerHeight) + "px");
+}
+
 function loadGame(){
-    if (window.innerWidth > mobile_width){
+    update_viewport_height();
+    if (window.innerWidth >= desktop_min_width){
         displayLeaderBoard();
     }
-    const game_board = document.getElementById("game-board");    
+    const game_board = document.getElementById("game-board");
     
     for (let i = 0; i < game_rows; i++){
         const row = document.createElement("div");
@@ -81,7 +120,7 @@ function loadGame(){
             row.appendChild(box)
         }
     }
-    if (window.innerWidth > mobile_width) {
+    if (window.innerWidth >= desktop_min_width) {
         if (localStorage.getItem("user_name") == null) {
             const name = prompt("Leaderboard name? (cancel to skip)");
             if (name != null) {
@@ -91,61 +130,54 @@ function loadGame(){
             }
         }
     }
-    
-    
-    
-    document.getElementById("highscore").innerHTML=localStorage.getItem("snake_game_high_score");
+
+    render_skins();
+    setup_touch_controls();
+    update_overlay();
+    document.getElementById("highscore").innerHTML=localStorage.getItem("snake_game_high_score") || "0";
+    document.getElementById("score").innerHTML="0";
     add_start_snake();
     add_food();
     load_messages();
-    loop();
+    schedule_loop();
+}
+
+function set_direction(dir){
+    if (game_over){
+        restart();
+    }
+    if (snake_direction !== opposite_direction[dir]){
+        snake_direction = dir;
+    }
 }
 
 function keypress(e){
-    let key = e.keyCode;
-    if (key===38 && game_direction!=="down"){
-        snake_direction = "up";
-        if(game_over){
-            restart();
-        }
+    const key = e.keyCode;
+    if ([32, 37, 38, 39, 40].includes(key)){
+        e.preventDefault();
     }
-    if (key===39 && game_direction!=="left"){
-        snake_direction = "right";
-        if(game_over){
-            restart();
-        }
-    }
-    if (key===37 && game_direction!=="right"){
-        snake_direction = "left";
-        if(game_over){
-            restart();
-        }
 
-    }
-    if (key===40 && game_direction!=="up"){
-        snake_direction = "down";
-        if(game_over){
-            restart();
-        }
+    // arrow keys / WASD
+    if (key===38 || key===87){ set_direction("up"); }
+    if (key===39 || key===68){ set_direction("right"); }
+    if (key===37 || key===65){ set_direction("left"); }
+    if (key===40 || key===83){ set_direction("down"); }
 
-    }
-    // pause
-    // p
+    // pause: p
     if (key===80){
         toggle_pause();
     }
-    
-    //enter key restart game
-    // enter or space
-    if(key===13){
-        if(game_over){
+
+    // enter: restart
+    if (key===13){
+        if (game_over){
             restart();
-        } 
+        }
     }
 
-    // if space bar
-    if(key===32){
-        if(game_over){
+    // space: restart or pause
+    if (key===32){
+        if (game_over){
             restart();
         }else{
             toggle_pause();
@@ -219,15 +251,30 @@ function clear_board(){
     }
 }
 
+function is_popup_open(){
+    return document.querySelector(".popup.active, #leaderboard.active") !== null;
+}
+
+function update_overlay(){
+    document.getElementById("scrim").classList.toggle("visible", is_popup_open());
+}
+
 function toggle_pause(){
-    const paused_div=document.getElementById("skins")
+    if (document.getElementById("leaderboard").classList.contains("active")){
+        close_leaderboard();
+        return;
+    }
+    const paused_div=document.getElementById("skins");
     if(paused===true){
         paused_div.classList.remove("active");
         paused=false;
-        setTimeout(loop , speed);
+        update_overlay();
+        schedule_loop();
     }else{
         paused_div.classList.add("active");
         paused=true;
+        clearTimeout(loop_timer);
+        update_overlay();
     }
 }
 
@@ -246,7 +293,7 @@ function lose(){
                     }
             });
 
-            let scores = JSON.parse(localStorage.getItem("leaderboard_scores"));
+            let scores = JSON.parse(localStorage.getItem("leaderboard_scores") || "[]");
             for(let i=0; i< scores.length;i++){
                 if(scores[i].name===""+localStorage.getItem("user_name")){
                     if(parseInt(scores[i].high)<snake.length){
@@ -268,23 +315,33 @@ function lose(){
         }
     }
     document.getElementById("lastscore").innerHTML=snake.length;
-    clear_board()
-    
+    clear_board();
+    getbox(food[0],food[1]).classList.remove("food");
+
     document.getElementById("lost_score").innerHTML=snake.length;
     snake=[];
     game_over=true;
+    clearTimeout(loop_timer);
     document.getElementById("lost").classList.add("active");
-    
+    update_overlay();
 }
 
 function restart(){
     game_over=false;
-    document.getElementById("lost").classList.remove("active");
-    add_start_snake();
-    loop();
-    
-    
+    snake=[];
+    snake_direction="up";
+    game_direction="up";
     speed=start_speed;
+    clearTimeout(loop_timer);
+    document.getElementById("lost").classList.remove("active");
+    document.getElementById("skins").classList.remove("active");
+    document.getElementById("leaderboard").classList.remove("active");
+    paused=false;
+    update_overlay();
+    add_start_snake();
+    add_food();
+    document.getElementById("score").innerHTML=snake.length;
+    schedule_loop();
 }
 
 function snake_is_at(row,col){
@@ -355,8 +412,7 @@ function loop(){
     }
 
     document.getElementById("score").innerHTML=snake.length;
-    setTimeout(loop , speed);
-    
+    schedule_loop();
 }
 
 function load_messages(){
@@ -371,50 +427,118 @@ function load_messages(){
     xhttp2.send();
 }
 
+function save_player_name(){
+    const input = document.getElementById("player_name");
+    const btn = document.getElementById("save_name_btn");
+    localStorage.setItem("user_name", input.value.trim());
+    btn.textContent = "saved";
+    input.blur();
+    setTimeout(() => { btn.textContent = "save"; }, 1200);
+}
+
 function open_snake_skins(){
+    document.getElementById("player_name").value = localStorage.getItem("user_name") || "";
     document.getElementById("skins").classList.add("active");
+    document.getElementById("lost").classList.remove("active");
+    document.getElementById("leaderboard").classList.remove("active");
     paused = true;
-    const paused_div=document.getElementById("lost")
-    paused_div.classList.remove("active");
+    clearTimeout(loop_timer);
+    update_overlay();
 }
 
 function close_snake_skins(){
     document.getElementById("skins").classList.remove("active");
     paused=false;
-    if (game_over) { 
+    update_overlay();
+    if (game_over) {
         restart();
     } else {
-        setTimeout(loop, speed);
+        schedule_loop();
     }
+}
+
+function open_leaderboard(){
+    if (game_over){ return; }
+    displayLeaderBoard();
+    document.getElementById("leaderboard").classList.add("active");
+    document.getElementById("skins").classList.remove("active");
+    paused = true;
+    clearTimeout(loop_timer);
+    update_overlay();
+}
+
+function close_leaderboard(){
+    document.getElementById("leaderboard").classList.remove("active");
+    paused = false;
+    update_overlay();
+    if (game_over) {
+        restart();
+    } else {
+        schedule_loop();
+    }
+}
+
+// Touch controls: responsive swipes + on-screen D-pad
+function setup_touch_controls(){
+    const swipe_min_distance = 24;
+    const swipe_max_time = 800;
+    let swipe_start = null;
+
+    document.querySelectorAll(".dpad-btn[data-direction]").forEach((btn) => {
+        btn.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            btn.classList.add("pressed");
+            set_direction(btn.dataset.direction);
+        });
+        const release = () => btn.classList.remove("pressed");
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointerleave", release);
+        btn.addEventListener("pointercancel", release);
+    });
+
+    document.getElementById("game_area").addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1){
+            e.preventDefault();
+        }
+    }, { passive: false });
+
+    document.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || is_popup_open() || e.target.closest("button, .popup, #leaderboard")){
+            swipe_start = null;
+            return;
+        }
+        swipe_start = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+            time: Date.now()
+        };
+    }, { passive: true });
+
+    document.addEventListener("touchend", (e) => {
+        if (!swipe_start || e.touches.length > 0 || e.changedTouches.length !== 1){
+            swipe_start = null;
+            return;
+        }
+        const dx = e.changedTouches[0].clientX - swipe_start.x;
+        const dy = e.changedTouches[0].clientY - swipe_start.y;
+        const elapsed = Date.now() - swipe_start.time;
+        swipe_start = null;
+
+        if (is_popup_open() || elapsed > swipe_max_time){ return; }
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < swipe_min_distance){ return; }
+        if (Math.abs(dx) > Math.abs(dy)){
+            set_direction(dx > 0 ? "right" : "left");
+        }else{
+            set_direction(dy > 0 ? "down" : "up");
+        }
+    }, { passive: true });
+
+    document.addEventListener("touchcancel", () => { swipe_start = null; });
 }
 
 setInterval(function(){ load_messages();  }, 5000);
 document.addEventListener("keydown", keypress);
-window.addEventListener("load", () => loadGame())
-
-// https://github.com/john-doherty/swiped-events/tree/master?tab=readme-ov-file
-// mobile swipe events
-document.addEventListener('swiped-left', function (e) {
-    if (game_direction!=="right"){
-        snake_direction="left";
-    }
-});
-
-document.addEventListener('swiped-right', function (e) {
-    if (game_direction!=="left"){
-        snake_direction="right";
-    }
-});
-
-document.addEventListener('swiped-up', function (e) {
-    if (game_direction!=="down"){
-        snake_direction="up";
-    }
-});
-
-document.addEventListener('swiped-down', function (e) {
-    if (game_direction !== "up") {
-        snake_direction="down";
-    }
-});
+window.addEventListener("resize", update_viewport_height);
+window.addEventListener("orientationchange", update_viewport_height);
+window.addEventListener("load", () => loadGame());
 
