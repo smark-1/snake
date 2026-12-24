@@ -266,10 +266,7 @@ function toggle_pause(){
     }
     const paused_div=document.getElementById("skins");
     if(paused===true){
-        paused_div.classList.remove("active");
-        paused=false;
-        update_overlay();
-        schedule_loop();
+        close_snake_skins();
     }else{
         paused_div.classList.add("active");
         paused=true;
