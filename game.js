@@ -448,15 +448,25 @@ function loop(){
 }
 
 function load_messages(){
+    if (window.innerWidth < desktop_min_width){ return; }
 
     const xhttp2 = new XMLHttpRequest();
     xhttp2.onreadystatechange = function() {
         if (this.readyState === 4 && this.status === 200) {
             document.getElementById("messages").innerHTML=this.responseText;
+        }else if (this.readyState === 4){
+            document.getElementById("messages").textContent="Could not load messages.";
         }
     };
-    xhttp2.open("GET", "./messages.html", true);
-    xhttp2.send();
+    xhttp2.onerror = function(){
+        document.getElementById("messages").textContent="Could not load messages.";
+    };
+    try {
+        xhttp2.open("GET", "./messages.html", true);
+        xhttp2.send();
+    }catch (e){
+        document.getElementById("messages").textContent="Could not load messages.";
+    }
 }
 
 function save_player_name(){
