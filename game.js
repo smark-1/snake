@@ -283,12 +283,14 @@ function lose(){
         
         //save to spreadsheet and add to local leaderboard if the user has a username
         if(localStorage.getItem("user_name")!=null && localStorage.getItem("user_name")!==""){
-            axios.post(`https://sheetdb.io/api/v1/${SHEETDB_API_KEY}`,{
-                "data": {
-                    "name": localStorage.getItem("user_name"),
-                    "score": snake.length
-                    }
-            });
+            if (typeof axios !== "undefined"){
+                axios.post(`https://sheetdb.io/api/v1/${SHEETDB_API_KEY}`,{
+                    "data": {
+                        "name": localStorage.getItem("user_name"),
+                        "score": snake.length
+                        }
+                }).catch(() => {});
+            }
 
             let scores = JSON.parse(localStorage.getItem("leaderboard_scores") || "[]");
             for(let i=0; i< scores.length;i++){
