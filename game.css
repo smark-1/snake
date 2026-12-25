@@ -108,6 +108,30 @@ h3 { font-size: clamp(12px, 2.6vw, 16px); }
     margin-left: 4px;
 }
 
+#top_bar .tool-btn {
+    margin: 0;
+    padding: 6px 10px;
+    font-size: 10px;
+    line-height: 1.2;
+    border-width: 1px;
+    border-radius: 8px;
+    animation: none;
+    background: var(--panel);
+    color: var(--muted);
+    border-color: var(--panel-border);
+    box-shadow: none;
+}
+
+#top_bar .tool-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: #1a1d25;
+}
+
+#top_bar .tool-btn:active {
+    transform: scale(0.97);
+}
+
 #mobile_buttons {
     display: none;
 }
