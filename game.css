@@ -363,6 +363,9 @@ button:active, button.pressed {
     background-color: #21201f;
 }
 
+.ad-slot { height: 300px; }
+.ad-note { font-size: 10px; }
+
 li {
     line-height: 2;
     text-transform: capitalize;
