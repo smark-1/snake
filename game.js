@@ -1,8 +1,15 @@
+function storage_get(key){
+    try { return localStorage.getItem(key); }catch (e){ return null; }
+}
+function storage_set(key, value){
+    try { localStorage.setItem(key, value); }catch (e){}
+}
+
 let snake = [];
 const game_rows = 30;
 const game_columns = 30;
 let snake_direction = "up";
-let snake_skin = localStorage.getItem("snake_skin") || "skin6";
+let snake_skin = storage_get("snake_skin") || "skin6";
 const board_boxes = [];
 
 let food = [];
@@ -22,7 +29,7 @@ function schedule_loop(){
 
 function change_skin(skin){
     snake_skin=skin;
-    localStorage.setItem("snake_skin",skin);
+    storage_set("snake_skin",skin);
     render_skins();
     close_snake_skins();
 }
@@ -51,8 +58,8 @@ function getLeaderBoardScoresFromDB(){
     const xhttp = new XMLHttpRequest();
     xhttp.onreadystatechange = function() {
         if (this.readyState === 4 && this.status === 200) {
-            localStorage.setItem("leader_board_time",Date.now());
-            localStorage.setItem("leaderboard_scores",this.responseText.toString());
+            storage_set("leader_board_time",String(Date.now()));
+            storage_set("leaderboard_scores",this.responseText.toString());
             displayLeaderBoard();
         }
     };
@@ -61,9 +68,9 @@ function getLeaderBoardScoresFromDB(){
 }
 
 function displayLeaderBoard(){
-    if(localStorage.getItem("leader_board_time")){
+    if(storage_get("leader_board_time")){
 
-        const current_leader_board_time = parseInt(localStorage.getItem("leader_board_time"));
+        const current_leader_board_time = parseInt(storage_get("leader_board_time"));
         const current_time = Date.now();
 
         const next_refresh_time = current_leader_board_time + SECONDS_TILL_NEXT_REFRESH_SCORE;
@@ -83,7 +90,9 @@ function displayLeaderBoard(){
 
     const leader_board = document.getElementById("leader_board_text");
 
-    const scores = JSON.parse(localStorage.getItem("leaderboard_scores") || "[]");
+    let scores = [];
+    try { scores = JSON.parse(storage_get("leaderboard_scores") || "[]"); } catch (e) { scores = []; }
+    if (!Array.isArray(scores)){ scores = []; }
     leader_board.innerHTML="";
     if (!scores.length){
         leader_board.innerHTML = '<li>no scores yet</li>';
@@ -124,12 +133,12 @@ function loadGame(){
         board_boxes.push(row_boxes);
     }
     if (window.innerWidth >= desktop_min_width) {
-        if (localStorage.getItem("user_name") == null) {
+        if (storage_get("user_name") == null) {
             const name = prompt("Leaderboard name? (cancel to skip)");
             if (name != null) {
-                localStorage.setItem("user_name", name);
+                storage_set("user_name", name);
             } else {
-                localStorage.setItem("user_name", "");
+                storage_set("user_name", "");
             }
         }
     }
@@ -137,7 +146,7 @@ function loadGame(){
     render_skins();
     setup_touch_controls();
     update_overlay();
-    document.getElementById("highscore").innerHTML=localStorage.getItem("snake_game_high_score") || "0";
+    document.getElementById("highscore").innerHTML=storage_get("snake_game_high_score") || "0";
     document.getElementById("score").innerHTML="0";
     add_start_snake();
     add_food();
@@ -161,11 +170,11 @@ function keypress(e){
         }
         return;
     }
-    const key = e.keyCode;
-    if (e.target && e.target.tagName === "BUTTON" && (key === 13 || key === 32)){
+    const key = e.key;
+    if (e.target && e.target.tagName === "BUTTON" && (key === "Enter" || key === " ")){
         return;
     }
-    if (key === 27){
+    if (key === "Escape"){
         if (document.getElementById("leaderboard").classList.contains("active")){
             close_leaderboard();
         }else if (document.getElementById("skins").classList.contains("active")){
@@ -175,30 +184,31 @@ function keypress(e){
         }
         return;
     }
-    if ([32, 37, 38, 39, 40].includes(key)){
+    if ([" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)){
         e.preventDefault();
     }
 
     // arrow keys / WASD
-    if (key===38 || key===87){ set_direction("up"); }
-    if (key===39 || key===68){ set_direction("right"); }
-    if (key===37 || key===65){ set_direction("left"); }
-    if (key===40 || key===83){ set_direction("down"); }
+    const lower = key.toLowerCase();
+    if (key === "ArrowUp" || lower === "w"){ set_direction("up"); }
+    if (key === "ArrowRight" || lower === "d"){ set_direction("right"); }
+    if (key === "ArrowLeft" || lower === "a"){ set_direction("left"); }
+    if (key === "ArrowDown" || lower === "s"){ set_direction("down"); }
 
     // pause: p
-    if (key===80){
+    if (lower === "p"){
         toggle_pause();
     }
 
     // enter: restart
-    if (key===13){
+    if (key === "Enter"){
         if (game_over){
             restart();
         }
     }
 
     // space: restart or pause
-    if (key===32){
+    if (key === " "){
         if (game_over){
             restart();
         }else{
@@ -306,22 +316,24 @@ function toggle_pause(){
 function lose(){
     // update high score
     if(snake.length>document.getElementById("highscore").innerHTML){
-        localStorage.setItem("snake_game_high_score", snake.length);
+        storage_set("snake_game_high_score", String(snake.length));
         document.getElementById("highscore").innerHTML=snake.length;
         
         //save to spreadsheet and add to local leaderboard if the user has a username
-        if(localStorage.getItem("user_name")!=null && localStorage.getItem("user_name")!==""){
+        if(storage_get("user_name")!=null && storage_get("user_name")!==""){
             if (typeof axios !== "undefined" && SHEETDB_API_KEY){
                 axios.post(`https://sheetdb.io/api/v1/${SHEETDB_API_KEY}`,{
                     "data": {
-                        "name": localStorage.getItem("user_name"),
+                        "name": storage_get("user_name"),
                         "score": snake.length
                         }
                 }).catch(() => {});
             }
 
-            let scores = JSON.parse(localStorage.getItem("leaderboard_scores") || "[]");
-            const player_name = localStorage.getItem("user_name");
+            let scores = [];
+            try { scores = JSON.parse(storage_get("leaderboard_scores") || "[]"); } catch (e) { scores = []; }
+            if (!Array.isArray(scores)){ scores = []; }
+            const player_name = storage_get("user_name");
             const existing = scores.find((score) => score.name === player_name);
             if (existing){
                 existing.high = Math.max(parseInt(existing.high) || 0, snake.length);
@@ -329,7 +341,7 @@ function lose(){
                 scores.push({ name: player_name, high: "" + snake.length });
             }
             scores.sort((score1,score2) => parseInt(score2.high) - parseInt(score1.high));
-            localStorage.setItem("leaderboard_scores",JSON.stringify(scores));
+            storage_set("leaderboard_scores",JSON.stringify(scores));
             displayLeaderBoard();
         }
     }
@@ -350,7 +362,6 @@ function restart(){
     game_over=false;
     snake=[];
     snake_direction="up";
-    game_direction="up";
     speed=start_speed;
     clearTimeout(loop_timer);
     document.getElementById("lost").classList.remove("active");
@@ -378,7 +389,6 @@ function loop(){
     if (paused){
         return 0;
     }
-    game_direction=snake_direction;
     let snake_head = snake[0];
     if(snake_head[0]<=0){
         lose();
@@ -461,14 +471,14 @@ function load_messages(){
 function save_player_name(){
     const input = document.getElementById("player_name");
     const btn = document.getElementById("save_name_btn");
-    localStorage.setItem("user_name", input.value.trim());
+    storage_set("user_name", input.value.trim());
     btn.textContent = "saved";
     input.blur();
     setTimeout(() => { btn.textContent = "save"; }, 1200);
 }
 
 function open_snake_skins(){
-    document.getElementById("player_name").value = localStorage.getItem("user_name") || "";
+    document.getElementById("player_name").value = storage_get("user_name") || "";
     document.getElementById("skins").classList.add("active");
     document.getElementById("lost").classList.remove("active");
     document.getElementById("leaderboard").classList.remove("active");
