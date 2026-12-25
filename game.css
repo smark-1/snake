@@ -40,7 +40,11 @@ body {
 }
 
 ::-webkit-scrollbar {
-    display: none;
+    width: 8px;
+}
+::-webkit-scrollbar-thumb {
+    background: #3a4152;
+    border-radius: 4px;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -788,5 +792,12 @@ li {
 
     button {
         touch-action: manipulation;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button, .box.snake, .box.food {
+        animation: none !important;
+        transition: none !important;
     }
 }
