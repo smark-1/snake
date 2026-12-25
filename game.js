@@ -59,6 +59,7 @@ function render_skins(){
 function getLeaderBoardScoresFromDB(){
     if (!SHEETDB_API_KEY){ return; }
     const xhttp = new XMLHttpRequest();
+    xhttp.timeout = 8000;
     xhttp.onreadystatechange = function() {
         if (this.readyState === 4 && this.status === 200) {
             storage_set("leader_board_time",String(Date.now()));
@@ -66,8 +67,10 @@ function getLeaderBoardScoresFromDB(){
             displayLeaderBoard();
         }
     };
-    xhttp.open("GET", `https://sheetdb.io/api/v1/${SHEETDB_API_KEY}?sheet=${SHEETDB_LEADERBOARD_SHEET}&sort_by=high&sort_order=desc`, true);
-    xhttp.send();
+    try{
+        xhttp.open("GET", `https://sheetdb.io/api/v1/${SHEETDB_API_KEY}?sheet=${SHEETDB_LEADERBOARD_SHEET}&sort_by=high&sort_order=desc`, true);
+        xhttp.send();
+    }catch(e){}
 }
 
 function displayLeaderBoard(){
@@ -214,6 +217,12 @@ function keypress(e){
     if (key === " "){
         if (game_over){
             restart();
+        }else if (is_popup_open()){
+            if (document.getElementById("leaderboard").classList.contains("active")){
+                close_leaderboard();
+            }else if (document.getElementById("skins").classList.contains("active")){
+                close_snake_skins();
+            }
         }else{
             toggle_pause();
         }
@@ -231,7 +240,8 @@ function add_snake_piece(row,col,end=false){
     }else{
         snake.unshift([row,col]);
     }
-    getbox(row,col).className ="box snake "+snake_skin;
+    const box = getbox(row,col);
+    if (box){ box.className ="box snake "+snake_skin; }
 }
 
 function getbox(row,col){
@@ -246,11 +256,13 @@ function add_food(){
     column=Math.max(column, 2);
     let snake_col = column + 2;
     let snake_row = row + 2;
-    getbox(snake_row,snake_col).classList.add("food");
+    const food_box = getbox(snake_row,snake_col);
+    if (food_box){ food_box.classList.add("food"); }
     food=[snake_row,snake_col];
     
     while(snake_is_at(food[0],food[1])){
-        getbox(food[0],food[1]).classList.remove("food");
+        const old = getbox(food[0],food[1]);
+        if (old){ old.classList.remove("food"); }
         row = Math.floor(Math.random() * game_rows - 4);
         column = Math.floor(Math.random() * game_columns - 4);
 
@@ -258,7 +270,8 @@ function add_food(){
         column=Math.max(column, 2);
         snake_col = column + 2;
         snake_row = row + 2;
-        getbox(snake_row,snake_col).classList.add("food");
+        const next = getbox(snake_row,snake_col);
+        if (next){ next.classList.add("food"); }
         food=[snake_row,snake_col];
     }
     
@@ -350,7 +363,8 @@ function lose(){
     }
     document.getElementById("lastscore").innerHTML=snake.length;
     clear_board();
-    getbox(food[0],food[1]).classList.remove("food");
+    const food_box = getbox(food[0],food[1]);
+    if (food_box){ food_box.classList.remove("food"); }
 
     document.getElementById("lost_score").innerHTML=snake.length;
     snake=[];
@@ -417,7 +431,8 @@ function loop(){
     
     
     
-    getbox(snake[snake.length-1][0],snake[snake.length-1][1]).classList.remove("snake");
+    const tail_box = getbox(snake[snake.length-1][0],snake[snake.length-1][1]);
+    if (tail_box){ tail_box.classList.remove("snake"); }
     snake.pop();
     if (snake_direction==="up"){
         add_snake_piece(snake[0][0]-1,snake[0][1]);
@@ -437,7 +452,8 @@ function loop(){
 
     
     if (food[1]===snake[0][1] && food[0]===snake[0][0]){
-        getbox(food[0],food[1]).classList.remove("food");
+        const food_box = getbox(food[0],food[1]);
+    if (food_box){ food_box.classList.remove("food"); }
         add_food();
         speed-=1;
         speed=Math.max(50,speed);
@@ -453,6 +469,7 @@ function load_messages(){
     if (!is_desktop()){ return; }
 
     const xhttp2 = new XMLHttpRequest();
+    xhttp2.timeout = 5000;
     xhttp2.onreadystatechange = function() {
         if (this.readyState === 4 && this.status === 200) {
             document.getElementById("messages").innerHTML=this.responseText;
@@ -592,7 +609,12 @@ function setup_touch_controls(){
 
 setInterval(function(){ load_messages();  }, 5000);
 document.addEventListener("keydown", keypress);
-window.addEventListener("resize", update_viewport_height);
+window.addEventListener("resize", () => {
+    update_viewport_height();
+    if (!is_desktop() && document.getElementById("leaderboard").classList.contains("active")){
+        close_leaderboard();
+    }
+});
 window.addEventListener("orientationchange", update_viewport_height);
 window.addEventListener("load", () => loadGame());
 
