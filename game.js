@@ -3,7 +3,7 @@ const game_rows = 30;
 const game_columns = 30;
 let snake_direction = "up";
 let snake_skin = localStorage.getItem("snake_skin") || "skin6";
-let game_direction = snake_direction;
+const board_boxes = [];
 
 let food = [];
 const start_speed = 100;
@@ -106,10 +106,10 @@ function loadGame(){
         displayLeaderBoard();
     }
     const game_board = document.getElementById("game-board");
-    
+
     for (let i = 0; i < game_rows; i++){
         const row = document.createElement("div");
-
+        const row_boxes = [];
         game_board.appendChild(row);
         row.classList.add("game-row");
         if (i===0 || i===game_rows-1){
@@ -118,8 +118,10 @@ function loadGame(){
         for(let j=0; j < game_columns; j++){
             const box = document.createElement("div");
             box.classList.add("box");
-            row.appendChild(box)
+            row.appendChild(box);
+            row_boxes.push(box);
         }
+        board_boxes.push(row_boxes);
     }
     if (window.innerWidth >= desktop_min_width) {
         if (localStorage.getItem("user_name") == null) {
@@ -220,20 +222,7 @@ function add_snake_piece(row,col,end=false){
 }
 
 function getbox(row,col){
-    const rows = document.querySelectorAll(".game-row");
-    let i;
-    for (i = 0; i < rows.length; i++) {
-        if (i===row){
-            const boxes = rows[i].querySelectorAll(".box");
-            let x;
-            for (x = 0; x < boxes.length; x++) {
-                if(x===col){
-                    return boxes[x]
-                }
-            }
-        }
-    }
-    return 0;
+    return (board_boxes[row] && board_boxes[row][col]) ? board_boxes[row][col] : null;
 }
 
 function add_food(){
@@ -264,9 +253,9 @@ function add_food(){
 
 function clear_board(){
     for (let i = 0; i < game_rows; i++){
-        for(let j=0; j < game_columns; j++){
-            const box = getbox(i, j);
-            box.classList.remove("snake");
+        const row = board_boxes[i];
+        for(let j=0; j < row.length; j++){
+            row[j].classList.remove("snake");
         }
     }
 }
