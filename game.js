@@ -18,7 +18,10 @@ let speed = start_speed;
 let paused = false;
 let game_over = false;
 let loop_timer = null;
-const desktop_min_width = 960;
+const desktop_media = window.matchMedia("(min-width: 960px)");
+function is_desktop(){
+    return desktop_media.matches;
+}
 const skins = ["", "skin8", "skin9", "skin10", "skin1", "skin2", "skin3", "skin4", "skin5", "skin6"];
 const opposite_direction = { up: "down", down: "up", left: "right", right: "left" };
 
@@ -111,7 +114,7 @@ function update_viewport_height(){
 
 function loadGame(){
     update_viewport_height();
-    if (window.innerWidth >= desktop_min_width){
+    if (is_desktop()){
         displayLeaderBoard();
     }
     const game_board = document.getElementById("game-board");
@@ -132,7 +135,7 @@ function loadGame(){
         }
         board_boxes.push(row_boxes);
     }
-    if (window.innerWidth >= desktop_min_width) {
+    if (is_desktop()) {
         if (storage_get("user_name") == null) {
             const name = prompt("Leaderboard name? (cancel to skip)");
             if (name != null) {
@@ -447,7 +450,7 @@ function loop(){
 }
 
 function load_messages(){
-    if (window.innerWidth < desktop_min_width){ return; }
+    if (!is_desktop()){ return; }
 
     const xhttp2 = new XMLHttpRequest();
     xhttp2.onreadystatechange = function() {
